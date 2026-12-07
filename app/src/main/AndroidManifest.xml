@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+        <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
+        <uses-permission android:name="com.picovr.permission.EYE_TRACKING" />
+
+        <!-- 空间感知权限：PlaneTrackingManager 扫描真实房间的地面 / 墙面平面，
+             RoomAnchor 靠它把虚拟房间落到你的真实地板上。官方 SpatialMesh 示例
+             的 manifest 里声明了同一条。缺这条 → 模拟器上启动即失败（正常降级），
+             真机上拿不到地面 → 房间留在原点，"嵌进真房间"就立不住。 -->
+        <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" />
+
+        <application
+        android:name=".platform.SpatialApplication"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_spatial_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SpatialFabTheme"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".platform.LaunchActivity"
+            android:exported="true"
+            android:theme="@style/Theme.SpatialFabTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <meta-data android:name="pico.spatial.stage.id" android:value="BreathPlanetStage"/>
+            <!-- Stage style: 0=Automatic 1=Mixed(VST 混合) 2=Progressive 3=Full。
+                 必须是 1(Mixed)：Full 会用虚拟场景完全挡住真实环境，本作品
+                 "MR 而非 VR"的立身之本（透过墙看到自家房间、MR 寻物只留真实背景）
+                 都依赖 VST 透出。注意这跟"Full Space 空间状态"是两件事——
+                 空间状态由 SpatialStage.openStage(..., StageStyle.Mixed) 决定。 -->
+            <meta-data android:name="pico.spatial.stage.style" android:value="1"/>
+        </activity>
+
+        <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />
+        <meta-data android:name="icon.sdf.list" android:resource="@array/icon_sdf_list" />
+    </application>
+
+</manifest>
