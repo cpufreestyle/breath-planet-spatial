@@ -221,6 +221,7 @@ object BreathApp {
             EventLog.breathMetro(breath.sorted, breath.periodSec(), speed)
         }
         val lift = breath.advance(dt)
+        spatial?.updatePadSpeed(dt)
         if (mrMode && state.carried == null) {
             search.cue(breath.beganCycle, state.muted)?.let { spatial?.playSearchCue(it) }
         }

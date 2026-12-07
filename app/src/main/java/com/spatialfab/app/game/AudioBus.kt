@@ -93,7 +93,8 @@ class AudioBus {
 
     companion object {
         private const val TAG = "BREATH_"
-        private const val SAMPLE_RATE = 44100
+        // 与空间音频素材一致的 48kHz：避免 44.1k 在设备/模拟器上被重采样引入锯齿。
+        private const val SAMPLE_RATE = 48000
 
         /** 频率从 startHz 线性滑到 endHz 的正弦，叠加 exp 衰减包络。 */
         private fun buildTone(

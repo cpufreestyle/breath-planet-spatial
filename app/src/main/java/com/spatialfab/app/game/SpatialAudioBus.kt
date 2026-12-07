@@ -56,6 +56,7 @@ class SpatialAudioBus {
     private var padAsset: AudioResource? = null
     private var pad: AudioPlayerController? = null
     private var padSpeed = 1f
+    private var padTargetSpeed = 1f
 
     /** 房间底噪：老屋的低频嗡鸣与窗缝气流，表现"这个房间本身"。 */
     private var roomToneAsset: AudioResource? = null
@@ -115,6 +116,8 @@ class SpatialAudioBus {
             controller.setLoop(true)
             pad = controller
             padSpeed = 1f
+            padTargetSpeed = 1f
+            runCatching { controller.setPlaybackSpeed(1f) }
             EventLog.spatialPlay(
                 name = "breath_pad(loop)",
                 playing = controller.isPlaying(),
@@ -132,6 +135,7 @@ class SpatialAudioBus {
         val controller = pad ?: return
         pad = null
         padSpeed = 1f
+        padTargetSpeed = 1f
         runCatching { controller.stop() }
         runCatching { controller.close() }
     }
@@ -141,12 +145,20 @@ class SpatialAudioBus {
      * 素材按 4 秒一呼一吸写的，速率 = 4 / 当前周期；32 件时约 0.24，接近静止。
      */
     fun setPadSpeed(speed: Float) {
+        // 只登记目标速率：每装一件就阶跃改速会拉出锯齿/爆破声，实际速率由
+        // updatePadSpeed 每帧平滑跟随（约 0.8 秒追到目标），听感上是缓慢沉降。
+        padTargetSpeed = speed.coerceIn(0.05f, 4f)
+        Log.i(TAG, "BREATH_PAD speed=$padTargetSpeed ok=true smoothed")
+    }
+
+    /** 每帧调用：当前速率以时间常数 PAD_SPEED_TAU_SEC 逼近目标速率。 */
+    fun updatePadSpeed(dt: Float) {
+        if (dt <= 0f) return
+        val k = (1.0 - Math.exp(-dt.toDouble() / PAD_SPEED_TAU_SEC)).toFloat()
+        padSpeed += (padTargetSpeed - padSpeed) * k
+        if (Math.abs(padTargetSpeed - padSpeed) < 0.001f) padSpeed = padTargetSpeed
         val controller = pad ?: return
-        val clamped = speed.coerceIn(0.05f, 4f)
-        if (kotlin.math.abs(clamped - padSpeed) < 0.001f) return
-        val ok = runCatching { controller.setPlaybackSpeed(clamped) }.getOrDefault(false)
-        if (ok) padSpeed = clamped
-        Log.i(TAG, "BREATH_PAD speed=$clamped ok=$ok")
+        runCatching { controller.setPlaybackSpeed(padSpeed) }
     }
 
     /**
@@ -362,5 +374,8 @@ class SpatialAudioBus {
 
         /** 房间底噪基准音量：素材本身已压到 -18dBFS，这里再让位给回合音效。 */
         private const val ROOM_TONE_BASE = 0.55f
+
+        /** breath_pad 变速平滑的时间常数（秒）：阶跃改速会产生锯齿声。 */
+        private const val PAD_SPEED_TAU_SEC = 0.8f
     }
 }
